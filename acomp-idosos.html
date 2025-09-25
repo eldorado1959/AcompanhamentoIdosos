@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Acompanhamento Idosos — Protótipo</title>
+  <style>
+    :root{
+      --bg:#fff7f0;
+      --card:#ffffff;
+      --accent:#f97316;
+      --muted:#6b7280;
+      --danger:#ef4444;
+      --radius:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial}
+    body{
+      background:linear-gradient(180deg,var(--bg),#fff);
+      color:#111827;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:0;
+    }
+    .app{min-height:100%;display:flex;flex-direction:column}
+    .topbar{padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .topbar h1{font-size:18px;margin:0}
+    .segmented{display:flex;border-radius:8px;overflow:hidden;border:1px solid #eee}
+    .segmented button{background:#fff;border:0;padding:6px 10px;font-size:14px;cursor:pointer}
+    .segmented button.active{background:var(--accent);color:#fff}
+    .container{padding:12px;flex:1}
+    .card{background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:0 2px 6px rgba(15,23,42,0.04);margin-bottom:12px}
+    .card.small{padding:10px;margin-bottom:8px}
+    h2,h3{margin:0 0 8px 0}
+    label{display:block;font-size:13px;margin-bottom:8px}
+    input, textarea, select{
+      width:100%;padding:8px 10px;border-radius:8px;border:1px solid #e5e7eb;font-size:14px;outline:none;
+    }
+    textarea{min-height:60px;resize:vertical}
+    .row{display:flex;gap:8px}
+    .row label{flex:1}
+    .actions{display:flex;gap:8px;margin-top:8px}
+    button{cursor:pointer;border-radius:10px;padding:8px 10px;border:0}
+    .primary{background:var(--accent);color:#fff}
+    .danger{background:var(--danger);color:#fff}
+    .small{padding:6px 8px;font-size:13px}
+    .list{list-style:none;padding:0;margin:0}
+    .item{display:flex;justify-content:space-between;align-items:flex-start;padding:8px;border-radius:8px;border:1px solid #f3f4f6;background:#fff;margin-bottom:8px}
+    .title{font-weight:600}
+    .meta{font-size:12px;color:var(--muted)}
+    .notes{font-size:13px;margin-top:6px;color:#111}
+    .tag{background:#fff6f2;color:var(--accent);border-radius:8px;padding:2px 6px;font-size:11px;margin-left:6px}
+    .muted{color:var(--muted);font-size:13px}
+    .status{font-size:13px;color:#334155}
+    .footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 6px}
+    .checkbox-row{display:flex;align-items:center;gap:8px;font-size:14px}
+    .row-between{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+    .driver-actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+    @media(min-width:720px){ .container{max-width:720px;margin:0 auto} .topbar{padding:18px} }
+    /* small helper */
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <h1>Acompanhamento Idosos</h1>
+      <div class="segmented" role="tablist" aria-label="Modo">
+        <button id="btnRider" class="active" aria-pressed="true">Rider</button>
+        <button id="btnDriver" aria-pressed="false">Driver</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Rider view -->
+      <section id="riderView">
+        <div class="card">
+          <h2>Solicitar Acompanhamento</h2>
+          <label>Nome da pessoa
+            <input id="inName" placeholder="Ex: Maria Silva" />
+          </label>
+
+          <div class="row">
+            <label>Origem
+              <input id="inPickup" placeholder="Rua, número ou ponto" />
+            </label>
+            <label>Destino
+              <input id="inDropoff" placeholder="Ex: Clínica XYZ" />
+            </label>
+          </div>
+
+          <label>Quando
+            <input id="inWhen" placeholder="ASAP ou 2025-09-25 14:00" />
+          </label>
+
+          <label class="checkbox-row"><input id="inAccompany" type="checkbox" checked /> <span>Precisa de acompanhamento (espera/ajuda)</span></label>
+
+          <label>Notas
+            <textarea id="inNotes" placeholder="Observações: elevador, portões, problemas de mobilidade..."></textarea>
+          </label>
+
+          <div class="actions">
+            <button id="btnCreate" class="primary">Solicitar</button>
+            <button id="btnClear">Limpar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Minhas solicitações</h3>
+          <p id="noRequests" class="muted hidden">Nenhuma solicitação</p>
+          <ul id="requestsList" class="list"></ul>
+        </div>
+      </section>
+
+      <!-- Driver view -->
+      <section id="driverView" class="hidden">
+        <div class="card">
+          <h2>Painel Motorista — Motorista José</h2>
+          <p class="muted">Aceite solicitações que exijam auxílio e acompanhe com cuidado.</p>
+        </div>
+
+        <div id="newRequestsContainer">
+          <h3 class="muted">Novas solicitações</h3>
+          <div id="newRequests"></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h3 class="muted">Em andamento</h3>
+          <div id="activeRequests"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <p class="muted"><strong>Obs:</strong> Protótipo local. Para produção precisa de backend, autenticação, verificação dos motoristas, rotas e pagamentos.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">Protótipo simples — JavaScript + HTML (mobile)</footer>
+  </div>
+
+  <script>
+    // ===== Propriedades e utilitários =================================================
+    const STORAGE_KEY = 'acomp_requests_v1';
+
+    function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+
+    // Estados
+    let requests = [];
+
+    // Mock driver
+    const mockDriver = { id: 'driver_1', name: 'Motorista José' };
+
+    // ===== Elementos =================================================================
+    const btnRider = document.getElementById('btnRider');
+    const btnDriver = document.getElementById('btnDriver');
+    const riderView = document.getElementById('riderView');
+    const driverView = document.getElementById('driverView');
+
+    const inName = document.getElementById('inName');
+    const inPickup = document.getElementById('inPickup');
+    const inDropoff = document.getElementById('inDropoff');
+    const inWhen = document.getElementById('inWhen');
+    const inAccompany = document.getElementById('inAccompany');
+    const inNotes = document.getElementById('inNotes');
+    const btnCreate = document.getElementById('btnCreate');
+    const btnClear = document.getElementById('btnClear');
+
+    const requestsList = document.getElementById('requestsList');
+    const noRequests = document.getElementById('noRequests');
+
+    const newRequestsDiv = document.getElementById('newRequests');
+    const activeRequestsDiv = document.getElementById('activeRequests');
+
+    // ===== Inicialização =============================================================
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        requests = raw ? JSON.parse(raw) : [];
+      } catch(e) {
+        requests = [];
+      }
+      renderAll();
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(requests));
+    }
+
+    // ===== Renderização =============================================================
+    function renderAll(){
+      renderRiderList();
+      renderDriverPanels();
+      updateNoRequestsText();
+    }
+
+    function updateNoRequestsText(){
+      noRequests.classList.toggle('hidden', requests.length !== 0);
+    }
+
+    function renderRiderList(){
+      requestsList.innerHTML = '';
+      if(requests.length === 0) return;
+      for(const r of requests){
+        const li = document.createElement('li');
+        li.className = 'item ' + r.status;
+        const left = document.createElement('div');
+        left.className = 'left';
+        left.innerHTML = `
+          <div class="title">${escapeHtml(r.riderName)} ${r.accompany?'<span class="tag">Acompanhar</span>':'<span class="tag muted">Só transporte</span>'}</div>
+          <div class="meta">${escapeHtml(r.pickup)} → ${escapeHtml(r.dropoff)} • ${escapeHtml(r.when)}</div>
+          ${r.notes?'<div class="notes">'+escapeHtml(r.notes)+'</div>':''}
+        `;
+        const right = document.createElement('div');
+        right.className = 'right';
+        right.innerHTML = `<div class="status">${r.status}</div>`;
+        li.appendChild(left);
+        li.appendChild(right);
+        requestsList.appendChild(li);
+      }
+    }
+
+    function renderDriverPanels(){
+      // New requests (requested)
+      newRequestsDiv.innerHTML = '';
+      const newOnes = requests.filter(r => r.status === 'requested');
+      if(newOnes.length === 0){
+        newRequestsDiv.innerHTML = '<p class="muted">Sem solicitações novas</p>';
+      } else {
+        for(const r of newOnes){
+          const card = document.createElement('div');
+          card.className = 'card small';
+          card.innerHTML = `
+            <div class="row-between">
+              <div>
+                <div class="title">${escapeHtml(r.riderName)} ${r.accompany?'<span class="tag">Acompanhar</span>':''}</div>
+                <div class="meta">${escapeHtml(r.pickup)} → ${escapeHtml(r.dropoff)}</div>
+                <div class="meta">Quando: ${escapeHtml(r.when)}</div>
+                ${r.notes?'<div class="notes">'+escapeHtml(r.notes)+'</div>':''}
+              </div>
+              <div class="driver-actions">
+                <button class="primary small" data-action="accept" data-id="${r.id}">Aceitar</button>
+                <button class="danger small" data-action="cancel" data-id="${r.id}">Cancelar</button>
+              </div>
+            </div>
+          `;
+          newRequestsDiv.appendChild(card);
+        }
+      }
+
+      // Active (accepted / in_progress)
+      activeRequestsDiv.innerHTML = '';
+      const actives = requests.filter(r => r.status === 'accepted' || r.status === 'in_progress');
+      if(actives.length === 0){
+        activeRequestsDiv.innerHTML = '<p class="muted">Nenhuma corrida em andamento</p>';
+      } else {
+        for(const r of actives){
+          const card = document.createElement('div');
+          card.className = 'card small';
+          card.innerHTML = `
+            <div class="row-between">
+              <div>
+                <div class="title">${escapeHtml(r.riderName)} — ${r.status}</div>
+                <div class="meta">${escapeHtml(r.pickup)} → ${escapeHtml(r.dropoff)}</div>
+              </div>
+              <div class="driver-actions">
+                ${r.status === 'accepted' ? `<button class="primary small" data-action="start" data-id="${r.id}">Iniciar</button>` : ''}
+                ${r.status === 'in_progress' ? `<button class="primary small" data-action="complete" data-id="${r.id}">Concluir</button>` : ''}
+              </div>
+            </div>
+          `;
+          activeRequestsDiv.appendChild(card);
+        }
+      }
+    }
+
+    // ===== Ações =====================================================================
+    btnCreate.addEventListener('click', () => {
+      const name = inName.value.trim();
+      const pickup = inPickup.value.trim();
+      const dropoff = inDropoff.value.trim();
+      if(!name || !pickup || !dropoff){ alert('Preencha nome, origem e destino.'); return; }
+      const r = {
+        id: uid('req'),
+        riderName: name,
+        pickup,
+        dropoff,
+        when: inWhen.value.trim() || 'ASAP',
+        accompany: inAccompany.checked,
+        notes: inNotes.value.trim(),
+        status: 'requested',
+        driverId: null
+      };
+      requests.unshift(r);
+      save();
+      renderAll();
+      // limpa formulário
+      inName.value = ''; inPickup.value = ''; inDropoff.value = ''; inWhen.value = ''; inAccompany.checked = true; inNotes.value = '';
+      alert('Solicitação criada (dados salvos localmente).');
+    });
+
+    btnClear.addEventListener('click', () => {
+      inName.value = ''; inPickup.value = ''; inDropoff.value = ''; inWhen.value = ''; inAccompany.checked = true; inNotes.value = '';
+    });
+
+    // Delegação de eventos no painel do motorista
+    document.getElementById('newRequests').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-action]');
+      if(!btn) return;
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+      if(action === 'accept') acceptRequest(id);
+      if(action === 'cancel') cancelRequest(id);
+    });
+
+    document.getElementById('activeRequests').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-action]');
+      if(!btn) return;
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+      if(action === 'start') startRide(id);
+      if(action === 'complete') completeRide(id);
+    });
+
+    // Ações comuns
+    function acceptRequest(id){
+      requests = requests.map(r => r.id === id ? {...r, status: 'accepted', driverId: mockDriver.id } : r);
+      save(); renderAll();
+    }
+    function startRide(id){
+      requests = requests.map(r => r.id === id ? {...r, status: 'in_progress'} : r);
+      save(); renderAll();
+    }
+    function completeRide(id){
+      requests = requests.map(r => r.id === id ? {...r, status: 'completed'} : r);
+      save(); renderAll();
+    }
+    function cancelRequest(id){
+      requests = requests.map(r => r.id === id ? {...r, status: 'cancelled'} : r);
+      save(); renderAll();
+    }
+
+    // Alternar views
+    btnRider.addEventListener('click', () => { btnRider.classList.add('active'); btnDriver.classList.remove('active'); riderView.classList.remove('hidden'); driverView.classList.add('hidden'); btnRider.setAttribute('aria-pressed','true'); btnDriver.setAttribute('aria-pressed','false'); });
+    btnDriver.addEventListener('click', () => { btnDriver.classList.add('active'); btnRider.classList.remove('active'); driverView.classList.remove('hidden'); riderView.classList.add('hidden'); btnDriver.setAttribute('aria-pressed','true'); btnRider.setAttribute('aria-pressed','false'); });
+
+    // ===== Helpers ===================================================================
+    function escapeHtml(str){
+      if(!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    // start
+    load();
+  </script>
+</body>
+</html>
